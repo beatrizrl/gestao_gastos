@@ -1,4 +1,4 @@
-# Nome do sistema
+# Gerenciamento de gastos
 
 Atividade da Unidade 2 de Linguagem de Programação I. Leia `ENUNCIADO.md`
 antes de começar.
@@ -44,7 +44,9 @@ ele e não outro.
 
 Escreva com as suas palavras:
 
-- Modelo usado:
-- Um pedido que deu certo, e por que você acha que deu certo:
-- Um pedido que deu errado, o que veio errado e como você mudou o pedido:
-- Uma coisa que a IA sugeriu e você recusou, e por quê:
+- Modelo usado: 
+    - list em gastos na carteira, pois é melhor para apagar no meio se for necessario.  
+    - map string categoria na carteira vai guardar as categorias pelo nome sendo uma busca mais rapida
+- Um pedido que deu certo, e por que você acha que deu certo: a implemetaçao de todos os plano deram certo
+- Um pedido que deu errado, o que veio errado e como você mudou o pedido: Eu pedi para ler o descricao e analisar so que a IA accabou lendo o material errado e me retornando uma resposta que nao teria haver com o que eu esperava mas perguntei se era o descricao certo e ele percebeu que era o errado e me retornou o que eu esperava
+- Uma coisa que a IA sugeriu e você recusou, e por quê: fazer a primeira interaçao por meio de um menu de opçoes, eu nao aceitei pois ele me ofereceu poucas opçoes e de acordo com meu sistema eu necessitaria de muitas opçoes para ficar da forma certa porem iria encher muito, entao eu prefirir a pessoa mesmo coloca funçao

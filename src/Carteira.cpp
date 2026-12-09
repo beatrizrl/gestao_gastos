@@ -1,7 +1,18 @@
 #include "Carteira.hpp"
 #include <algorithm>
 #include <ostream>
+#include <stdexcept>
 #include <string>
+
+namespace {
+
+void validarTextoSemSeparador(const std::string &texto) {
+    if (texto.find(';') != std::string::npos) {
+        throw std::invalid_argument("o texto nao pode conter ';'");
+    }
+}
+
+}
 
 Carteira::Carteira() {
     gastos.clear();
@@ -15,21 +26,21 @@ Carteira::Carteira() {
     categorias["sem categoria"] = semCategoria;
 }
 
-bool Carteira::adicionarCategoria(const std::string &nome, double limite) {
+void Carteira::adicionarCategoria(const std::string &nome, double limite) {
+    validarTextoSemSeparador(nome);
     if (limite < 0.0) {
-        return false;
+        throw std::invalid_argument("limite nao pode ser negativo");
     }
 
     // Verifica se já existe categoria com esse nome
     std::map<std::string, Categoria>::iterator it = categorias.find(nome);
     if (it != categorias.end()) {
-        return false;
+        throw std::runtime_error("categoria ja existe");
     }
 
     Categoria novaCategoria(proximoIdCategoria, nome, limite);
     categorias[nome] = novaCategoria;
     ++proximoIdCategoria;
-    return true;
 }
 
 void Carteira::listarCategorias(std::ostream &out) const {
@@ -60,20 +71,22 @@ int Carteira::diasDoMes(int mes, int ano) const {
     return 31;
 }
 
-bool Carteira::adicionarGasto(double valor, const std::string &descricao,
+void Carteira::adicionarGasto(double valor, const std::string &descricao,
                               int dia, int mes, int ano,
                               const std::string &nomeCategoria) {
+    validarTextoSemSeparador(descricao);
+    validarTextoSemSeparador(nomeCategoria);
     if (valor <= 0.0) {
-        return false;
+        throw std::invalid_argument("valor do gasto deve ser maior que zero");
     }
     if (descricao.empty()) {
-        return false;
+        throw std::invalid_argument("descricao nao pode ser vazia");
     }
     if (mes < 1 || mes > 12) {
-        return false;
+        throw std::invalid_argument("mes invalido");
     }
     if (dia < 1 || dia > diasDoMes(mes, ano)) {
-        return false;
+        throw std::invalid_argument("dia invalido para o mes");
     }
 
     int idCategoria = 0;
@@ -86,24 +99,22 @@ bool Carteira::adicionarGasto(double valor, const std::string &descricao,
     Gasto novo(proximoIdGasto, valor, descricao, dia, mes, ano, idCategoria);
     gastos.push_back(novo);
     ++proximoIdGasto;
-    return true;
 }
 
-bool Carteira::deletarGasto(int id, Gasto &copia) {
+void Carteira::deletarGasto(int id, Gasto &copia) {
     Gasto chave;
     chave.setId(id);
 
     std::list<Gasto>::iterator it = std::find(gastos.begin(), gastos.end(), chave);
     if (it == gastos.end()) {
-        return false;
+        throw std::runtime_error("gasto nao encontrado");
     }
 
     copia = *it;
     gastos.erase(it);
-    return true;
 }
 
-bool Carteira::atualizarGasto(int id, double valor, const std::string &descricao,
+void Carteira::atualizarGasto(int id, double valor, const std::string &descricao,
                               int dia, int mes, int ano,
                               const std::string &nomeCategoria) {
     Gasto chave;
@@ -111,19 +122,22 @@ bool Carteira::atualizarGasto(int id, double valor, const std::string &descricao
 
     std::list<Gasto>::iterator it = std::find(gastos.begin(), gastos.end(), chave);
     if (it == gastos.end()) {
-        return false;
+        throw std::runtime_error("gasto nao encontrado");
     }
+
+    validarTextoSemSeparador(descricao);
+    validarTextoSemSeparador(nomeCategoria);
     if (valor <= 0.0) {
-        return false;
+        throw std::invalid_argument("valor do gasto deve ser maior que zero");
     }
     if (descricao.empty()) {
-        return false;
+        throw std::invalid_argument("descricao nao pode ser vazia");
     }
     if (mes < 1 || mes > 12) {
-        return false;
+        throw std::invalid_argument("mes invalido");
     }
     if (dia < 1 || dia > diasDoMes(mes, ano)) {
-        return false;
+        throw std::invalid_argument("dia invalido para o mes");
     }
 
     int idCategoria = 0;
@@ -139,30 +153,31 @@ bool Carteira::atualizarGasto(int id, double valor, const std::string &descricao
     it->setMes(mes);
     it->setAno(ano);
     it->setIdCategoria(idCategoria);
-    return true;
 }
 
-bool Carteira::atualizarCategoria(const std::string &nome,
+void Carteira::atualizarCategoria(const std::string &nome,
                                   const std::string &novoNome, double novoLimite) {
+    validarTextoSemSeparador(nome);
+    validarTextoSemSeparador(novoNome);
     if (nome == "sem categoria") {
-        return false;
+        throw std::runtime_error("'sem categoria' nao pode ser alterada");
     }
     if (novoLimite < 0.0) {
-        return false;
+        throw std::invalid_argument("limite nao pode ser negativo");
     }
 
     std::map<std::string, Categoria>::iterator it = categorias.find(nome);
     if (it == categorias.end()) {
-        return false;
+        throw std::runtime_error("categoria nao encontrada");
     }
 
     if (novoNome == nome) {
         it->second.setLimite(novoLimite);
-        return true;
+        return;
     }
 
     if (categorias.find(novoNome) != categorias.end()) {
-        return false;
+        throw std::runtime_error("categoria ja existe");
     }
 
     Categoria atualizada = it->second;
@@ -170,17 +185,17 @@ bool Carteira::atualizarCategoria(const std::string &nome,
     categorias[novoNome] = atualizada;
     categorias[novoNome].setNome(novoNome);
     categorias[novoNome].setLimite(novoLimite);
-    return true;
 }
 
-bool Carteira::deletarCategoria(const std::string &nome) {
+void Carteira::deletarCategoria(const std::string &nome) {
+    validarTextoSemSeparador(nome);
     if (nome == "sem categoria") {
-        return false;
+        throw std::runtime_error("'sem categoria' nao pode ser deletada");
     }
 
     std::map<std::string, Categoria>::iterator it = categorias.find(nome);
     if (it == categorias.end()) {
-        return false;
+        throw std::runtime_error("categoria nao encontrada");
     }
 
     int idApagada = it->second.getId();
@@ -191,7 +206,6 @@ bool Carteira::deletarCategoria(const std::string &nome) {
             g->setIdCategoria(0);
         }
     }
-    return true;
 }
 
 void Carteira::listarGastos(std::ostream &out) const {
@@ -218,7 +232,7 @@ std::string Carteira::nomeDaCategoria(int id) const {
             return it->first;
         }
     }
-    return "desconhecida";
+    throw std::runtime_error("categoria do gasto nao encontrada");
 }
 
 bool Carteira::gastoPorId(int id, Gasto &copia) const {
@@ -246,6 +260,13 @@ bool Carteira::categoriaPorNome(const std::string &nome, Categoria &copia) const
 }
 
 std::vector<ResumoCategoria> Carteira::consultarMes(int mes, int ano) const {
+    if (mes < 1 || mes > 12) {
+        throw std::invalid_argument("mes invalido");
+    }
+    if (ano <= 0) {
+        throw std::invalid_argument("ano invalido");
+    }
+
     std::vector<ResumoCategoria> res;
     for (std::map<std::string, Categoria>::const_iterator it = categorias.begin(); it != categorias.end(); ++it) {
         const Categoria &cat = it->second;
@@ -269,17 +290,22 @@ std::vector<ResumoCategoria> Carteira::consultarMes(int mes, int ano) const {
 }
 
 DetalheMes Carteira::consultarCategoria(const std::string &nome, int mes, int ano) const {
+    if (mes < 1 || mes > 12) {
+        throw std::invalid_argument("mes invalido");
+    }
+    if (ano <= 0) {
+        throw std::invalid_argument("ano invalido");
+    }
+
+    Categoria copiaCat;
+    if (!categoriaPorNome(nome, copiaCat)) {
+        throw std::invalid_argument("categoria nao encontrada");
+    }
+    int idCat = copiaCat.getId();
+
     DetalheMes dm;
     dm.total = 0.0;
     dm.idEstouro = -1;
-
-    int idCat = -1;
-    Categoria copiaCat;
-    if (categoriaPorNome(nome, copiaCat)) {
-        idCat = copiaCat.getId();
-    } else {
-        idCat = 0;
-    }
 
     std::vector<Gasto> filtrados;
     for (std::list<Gasto>::const_iterator g = gastos.begin(); g != gastos.end(); ++g) {
@@ -312,10 +338,9 @@ DetalheMes Carteira::consultarCategoria(const std::string &nome, int mes, int an
     return dm;
 }
 
-bool Carteira::definirLimiteTotal(double valor) {
+void Carteira::definirLimiteTotal(double valor) {
     if (valor < 0.0) {
-        return false;
+        throw std::invalid_argument("limite total nao pode ser negativo");
     }
     limiteTotal = valor;
-    return true;
 }

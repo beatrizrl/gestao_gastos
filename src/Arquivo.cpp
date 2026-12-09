@@ -69,7 +69,7 @@ bool existeCategoriaComId(const std::map<std::string, Categoria> &categorias,
 
 }
 
-bool Arquivo::salvar(const Carteira &carteira,
+void Arquivo::salvar(const Carteira &carteira,
                      const std::string &caminho) const {
     for (std::map<std::string, Categoria>::const_iterator it =
              carteira.categorias.begin();
@@ -83,7 +83,7 @@ bool Arquivo::salvar(const Carteira &carteira,
 
     std::ofstream out(caminho.c_str());
     if (!out) {
-        return false;
+        throw std::runtime_error("nao foi possivel abrir o arquivo para salvar");
     }
 
     out << std::setprecision(15);
@@ -110,15 +110,14 @@ bool Arquivo::salvar(const Carteira &carteira,
     }
 
     if (!out) {
-        return false;
+        throw std::runtime_error("falha ao escrever o arquivo");
     }
-    return true;
 }
 
-bool Arquivo::carregar(Carteira &carteira, const std::string &caminho) const {
+void Arquivo::carregar(Carteira &carteira, const std::string &caminho) const {
     std::ifstream in(caminho.c_str());
     if (!in) {
-        return false;
+        throw std::runtime_error("nao foi possivel abrir o arquivo para carregar");
     }
 
     double limiteTotal = 0.0;
@@ -227,6 +226,10 @@ bool Arquivo::carregar(Carteira &carteira, const std::string &caminho) const {
         }
     }
 
+    if (in.bad()) {
+        throw std::runtime_error("falha ao ler o arquivo");
+    }
+
     if (!viuCabecalho || !viuLimite || !viuProximoIdGasto
         || !viuProximoIdCategoria) {
         throw std::runtime_error("arquivo incompleto");
@@ -261,5 +264,4 @@ bool Arquivo::carregar(Carteira &carteira, const std::string &caminho) const {
     carteira.limiteTotal = limiteTotal;
     carteira.proximoIdGasto = proximoIdGasto;
     carteira.proximoIdCategoria = proximoIdCategoria;
-    return true;
 }

@@ -37,19 +37,19 @@ private:
 public:
     Carteira();
 
-    bool adicionarCategoria(const std::string &nome, double limite);
+    void adicionarCategoria(const std::string &nome, double limite);
     void listarCategorias(std::ostream &out) const;
 
-    bool adicionarGasto(double valor, const std::string &descricao,
+    void adicionarGasto(double valor, const std::string &descricao,
                         int dia, int mes, int ano,
                         const std::string &nomeCategoria);
-    bool deletarGasto(int id, Gasto &copia);
-    bool atualizarGasto(int id, double valor, const std::string &descricao,
+    void deletarGasto(int id, Gasto &copia);
+    void atualizarGasto(int id, double valor, const std::string &descricao,
                         int dia, int mes, int ano,
                         const std::string &nomeCategoria);
-    bool atualizarCategoria(const std::string &nome,
+    void atualizarCategoria(const std::string &nome,
                             const std::string &novoNome, double novoLimite);
-    bool deletarCategoria(const std::string &nome);
+    void deletarCategoria(const std::string &nome);
     void listarGastos(std::ostream &out) const;
     std::string nomeDaCategoria(int id) const;
     bool gastoPorId(int id, Gasto &copia) const;
@@ -57,7 +57,7 @@ public:
 
     std::vector<ResumoCategoria> consultarMes(int mes, int ano) const;
     DetalheMes consultarCategoria(const std::string& nome, int mes, int ano) const;
-    bool definirLimiteTotal(double valor);
+    void definirLimiteTotal(double valor);
 };
 
 #endif

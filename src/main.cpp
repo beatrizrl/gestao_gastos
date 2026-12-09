@@ -7,6 +7,7 @@
 #include "Categoria.hpp"
 #include "Gasto.hpp"
 #include "Arquivo.hpp"
+#include <exception>
 #include <stdexcept>
 
 void trim(std::string &s) {
@@ -20,10 +21,55 @@ void trim(std::string &s) {
     s = s.substr(ini, fim - ini + 1);
 }
 
-void validarTextoSemSeparador(const std::string &texto) {
-    if (texto.find(';') != std::string::npos) {
-        throw std::invalid_argument("o texto nao pode conter ';'");
+bool converterInt(const std::string &texto, int &valor) {
+    std::istringstream iss(texto);
+    int lido = 0;
+    char resto = 0;
+    if (!(iss >> lido) || (iss >> resto)) {
+        return false;
     }
+    valor = lido;
+    return true;
+}
+
+bool converterDouble(const std::string &texto, double &valor) {
+    std::string normalizado = texto;
+    size_t virgula = normalizado.find(',');
+    if (virgula != std::string::npos) {
+        if (normalizado.find('.') != std::string::npos) {
+            return false;
+        }
+        if (normalizado.find(',', virgula + 1) != std::string::npos) {
+            return false;
+        }
+        normalizado[virgula] = '.';
+    }
+    std::istringstream iss(normalizado);
+    double lido = 0.0;
+    char resto = 0;
+    if (!(iss >> lido) || (iss >> resto)) {
+        return false;
+    }
+    valor = lido;
+    return true;
+}
+
+bool converterData(const std::string &texto, int &dia, int &mes, int &ano) {
+    std::istringstream iss(texto);
+    int d = 0;
+    int m = 0;
+    int a = 0;
+    char barra1 = 0;
+    char barra2 = 0;
+    char resto = 0;
+    if (!(iss >> d >> barra1 >> m >> barra2 >> a)
+        || barra1 != '/' || barra2 != '/' || (iss >> resto)) {
+        return false;
+    }
+    dia = d;
+    mes = m;
+    ano = a;
+    return true;
 }
 
 int main() {
@@ -49,13 +95,9 @@ int main() {
             }
             Arquivo arquivo;
             try {
-                if (arquivo.salvar(carteira, caminho)) {
-                    std::cout << "Dados salvos com sucesso" << std::endl;
-                } else {
-                    std::cout << "Falha ao salvar: nao foi possivel abrir o arquivo"
-                              << std::endl;
-                }
-            } catch (const std::invalid_argument &e) {
+                arquivo.salvar(carteira, caminho);
+                std::cout << "Dados salvos com sucesso" << std::endl;
+            } catch (const std::exception &e) {
                 std::cout << "Falha ao salvar: " << e.what() << std::endl;
             }
             continue;
@@ -70,13 +112,9 @@ int main() {
             }
             Arquivo arquivo;
             try {
-                if (arquivo.carregar(carteira, caminho)) {
-                    std::cout << "Dados carregados com sucesso" << std::endl;
-                } else {
-                    std::cout << "Falha ao carregar: nao foi possivel abrir o arquivo"
-                              << std::endl;
-                }
-            } catch (const std::runtime_error &e) {
+                arquivo.carregar(carteira, caminho);
+                std::cout << "Dados carregados com sucesso" << std::endl;
+            } catch (const std::exception &e) {
                 std::cout << "Falha ao carregar: " << e.what() << std::endl;
             }
             continue;
@@ -90,7 +128,11 @@ int main() {
 
         // Comando: listar gastos
         if (linha == "listar gastos") {
-            carteira.listarGastos(std::cout);
+            try {
+                carteira.listarGastos(std::cout);
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao listar gastos: " << e.what() << std::endl;
+            }
             continue;
         }
 
@@ -122,28 +164,20 @@ int main() {
             limiteStr = resto.substr(ultEspaco + 1);
             trim(nome);
             trim(limiteStr);
-            try {
-                validarTextoSemSeparador(nome);
-            } catch (const std::invalid_argument &e) {
-                std::cout << "Falha ao criar categoria: " << e.what() << std::endl;
-                continue;
-            }
             if (nome.empty()) {
                 std::cout << "Falha ao criar categoria: nome vazio" << std::endl;
                 continue;
             }
-            // converte limite
             double limite = 0.0;
-            // tenta converter
-            std::stringstream ssl(limiteStr);
-            if (!(ssl >> limite)) {
+            if (!converterDouble(limiteStr, limite)) {
                 std::cout << "Falha ao criar categoria: limite invalido" << std::endl;
                 continue;
             }
-            if (carteira.adicionarCategoria(nome, limite)) {
+            try {
+                carteira.adicionarCategoria(nome, limite);
                 std::cout << "Categoria criada com sucesso" << std::endl;
-            } else {
-                std::cout << "Falha ao criar categoria" << std::endl;
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao criar categoria: " << e.what() << std::endl;
             }
             continue;
         }
@@ -193,38 +227,28 @@ int main() {
             trim(descricao);
             trim(dataStr);
             trim(categoria);
-            try {
-                validarTextoSemSeparador(descricao);
-                validarTextoSemSeparador(categoria);
-            } catch (const std::invalid_argument &e) {
-                std::cout << "Falha ao criar gasto: " << e.what() << std::endl;
-                continue;
-            }
             if (categoria.empty()) {
                 std::cout << "Falha ao criar gasto: categoria ausente" << std::endl;
                 continue;
             }
 
             double valor = 0.0;
-            std::stringstream ssValor(valorStr);
-            if (!(ssValor >> valor)) {
+            if (!converterDouble(valorStr, valor)) {
                 std::cout << "Falha ao criar gasto: valor invalido" << std::endl;
                 continue;
             }
 
             int dia = 0, mes = 0, ano = 0;
-            char barra1 = 0, barra2 = 0;
-            std::stringstream ssData(dataStr);
-            if (!(ssData >> dia >> barra1 >> mes >> barra2 >> ano)
-                || barra1 != '/' || barra2 != '/') {
+            if (!converterData(dataStr, dia, mes, ano)) {
                 std::cout << "Falha ao criar gasto: data invalida (use dia/mes/ano)" << std::endl;
                 continue;
             }
 
-            if (carteira.adicionarGasto(valor, descricao, dia, mes, ano, categoria)) {
+            try {
+                carteira.adicionarGasto(valor, descricao, dia, mes, ano, categoria);
                 std::cout << "Gasto registrado com sucesso!" << std::endl;
-            } else {
-                std::cout << "Falha ao registrar gasto" << std::endl;
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao registrar gasto: " << e.what() << std::endl;
             }
             continue;
         }
@@ -234,14 +258,14 @@ int main() {
             std::string idStr;
             ss >> idStr;
             int id = 0;
-            std::stringstream ssi(idStr);
-            if (idStr.empty() || !(ssi >> id)) {
+            if (idStr.empty() || !converterInt(idStr, id)) {
                 std::cout << "Falha ao deletar gasto: id invalido" << std::endl;
                 continue;
             }
 
             Gasto removido;
-            if (carteira.deletarGasto(id, removido)) {
+            try {
+                carteira.deletarGasto(id, removido);
                 std::cout << "Gasto deletado com sucesso" << std::endl;
                 std::cout << "  id=" << removido.getId()
                           << " " << removido.getDia() << "/" << removido.getMes()
@@ -251,8 +275,8 @@ int main() {
                           << " categoria: "
                           << carteira.nomeDaCategoria(removido.getIdCategoria())
                           << std::endl;
-            } else {
-                std::cout << "Falha ao deletar gasto: id nao encontrado" << std::endl;
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao deletar gasto: " << e.what() << std::endl;
             }
             continue;
         }
@@ -262,8 +286,7 @@ int main() {
             std::string idStr;
             ss >> idStr;
             int id = 0;
-            std::stringstream ssi(idStr);
-            if (idStr.empty() || !(ssi >> id)) {
+            if (idStr.empty() || !converterInt(idStr, id)) {
                 std::cout << "Falha ao atualizar gasto: id invalido" << std::endl;
                 continue;
             }
@@ -295,8 +318,7 @@ int main() {
                         erro = true;
                         break;
                     }
-                    std::stringstream ssValor(tokens[i + 1]);
-                    if (!(ssValor >> valor)) {
+                    if (!converterDouble(tokens[i + 1], valor)) {
                         std::cout << "Falha ao atualizar gasto: valor invalido" << std::endl;
                         erro = true;
                         break;
@@ -309,10 +331,7 @@ int main() {
                         break;
                     }
                     int d = 0, m = 0, a = 0;
-                    char barra1 = 0, barra2 = 0;
-                    std::stringstream ssData(tokens[i + 1]);
-                    if (!(ssData >> d >> barra1 >> m >> barra2 >> a)
-                        || barra1 != '/' || barra2 != '/') {
+                    if (!converterData(tokens[i + 1], d, m, a)) {
                         std::cout << "Falha ao atualizar gasto: data invalida (use dia/mes/ano)" << std::endl;
                         erro = true;
                         break;
@@ -353,18 +372,12 @@ int main() {
             if (erro) {
                 continue;
             }
-            try {
-                validarTextoSemSeparador(descricao);
-                validarTextoSemSeparador(nomeCat);
-            } catch (const std::invalid_argument &e) {
-                std::cout << "Falha ao atualizar gasto: " << e.what() << std::endl;
-                continue;
-            }
 
-            if (carteira.atualizarGasto(id, valor, descricao, dia, mes, ano, nomeCat)) {
+            try {
+                carteira.atualizarGasto(id, valor, descricao, dia, mes, ano, nomeCat);
                 std::cout << "Gasto atualizado com sucesso" << std::endl;
-            } else {
-                std::cout << "Falha ao atualizar gasto: dados invalidos" << std::endl;
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao atualizar gasto: " << e.what() << std::endl;
             }
             continue;
         }
@@ -401,11 +414,6 @@ int main() {
                 std::cout << "Falha ao atualizar categoria: nome ausente" << std::endl;
                 continue;
             }
-            if (nomeCat == "sem categoria") {
-                std::cout << "Falha ao atualizar categoria: 'sem categoria' nao pode ser alterada" << std::endl;
-                continue;
-            }
-
             Categoria catAtual;
             if (!carteira.categoriaPorNome(nomeCat, catAtual)) {
                 std::cout << "Falha ao atualizar categoria: nome nao encontrado" << std::endl;
@@ -422,8 +430,7 @@ int main() {
                         erroCat = true;
                         break;
                     }
-                    std::stringstream ssLimite(tokensCat[iCat + 1]);
-                    if (!(ssLimite >> novoLimiteCat)) {
+                    if (!converterDouble(tokensCat[iCat + 1], novoLimiteCat)) {
                         std::cout << "Falha ao atualizar categoria: limite invalido" << std::endl;
                         erroCat = true;
                         break;
@@ -452,29 +459,12 @@ int main() {
             if (erroCat) {
                 continue;
             }
-            try {
-                validarTextoSemSeparador(nomeCat);
-                validarTextoSemSeparador(novoNomeCat);
-            } catch (const std::invalid_argument &e) {
-                std::cout << "Falha ao atualizar categoria: " << e.what() << std::endl;
-                continue;
-            }
-            if (novoLimiteCat < 0.0) {
-                std::cout << "Falha ao atualizar categoria: limite invalido" << std::endl;
-                continue;
-            }
-            if (novoNomeCat != nomeCat) {
-                Categoria outra;
-                if (carteira.categoriaPorNome(novoNomeCat, outra)) {
-                    std::cout << "Falha ao atualizar categoria: nome ja existente" << std::endl;
-                    continue;
-                }
-            }
 
-            if (carteira.atualizarCategoria(nomeCat, novoNomeCat, novoLimiteCat)) {
+            try {
+                carteira.atualizarCategoria(nomeCat, novoNomeCat, novoLimiteCat);
                 std::cout << "Categoria atualizada com sucesso" << std::endl;
-            } else {
-                std::cout << "Falha ao atualizar categoria" << std::endl;
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao atualizar categoria: " << e.what() << std::endl;
             }
             continue;
         }
@@ -492,14 +482,11 @@ int main() {
                 std::cout << "Falha ao deletar categoria: nome ausente" << std::endl;
                 continue;
             }
-            if (nomeDel == "sem categoria") {
-                std::cout << "Falha ao deletar categoria: 'sem categoria' nao pode ser deletada" << std::endl;
-                continue;
-            }
-            if (carteira.deletarCategoria(nomeDel)) {
+            try {
+                carteira.deletarCategoria(nomeDel);
                 std::cout << "Categoria deletada com sucesso" << std::endl;
-            } else {
-                std::cout << "Falha ao deletar categoria: nome nao encontrado" << std::endl;
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao deletar categoria: " << e.what() << std::endl;
             }
             continue;
         }
@@ -513,15 +500,15 @@ int main() {
                 continue;
             }
             double valor = 0.0;
-            std::stringstream ssValor(valorStr);
-            if (!(ssValor >> valor)) {
+            if (!converterDouble(valorStr, valor)) {
                 std::cout << "Falha ao definir limite total: valor invalido" << std::endl;
                 continue;
             }
-            if (carteira.definirLimiteTotal(valor)) {
+            try {
+                carteira.definirLimiteTotal(valor);
                 std::cout << "Limite total definido com sucesso" << std::endl;
-            } else {
-                std::cout << "Falha ao definir limite total: valor negativo" << std::endl;
+            } catch (const std::exception &e) {
+                std::cout << "Falha ao definir limite total: " << e.what() << std::endl;
             }
             continue;
         }
@@ -535,20 +522,25 @@ int main() {
                 std::string dados = restoConsulta.substr(prefixo1.size());
                 trim(dados);
                 int mes = 0, ano = 0;
-                std::stringstream ssd(dados);
-                if (!(ssd >> mes >> ano)) {
+                std::istringstream ssd(dados);
+                char resto = 0;
+                if (!(ssd >> mes >> ano) || (ssd >> resto)) {
                     std::cout << "Falha ao consultar gastos: dados invalidos" << std::endl;
                     continue;
                 }
-                std::vector<ResumoCategoria> res = carteira.consultarMes(mes, ano);
-                for (std::vector<ResumoCategoria>::size_type i = 0; i < res.size(); ++i) {
-                    std::cout << "Categoria: " << res[i].categoria
-                              << " | Total: R$ " << res[i].total;
-                    if (res[i].limite < 0.0) {
-                        std::cout << " | Limite: sem limite" << std::endl;
-                    } else {
-                        std::cout << " | Limite: R$ " << res[i].limite << std::endl;
+                try {
+                    std::vector<ResumoCategoria> res = carteira.consultarMes(mes, ano);
+                    for (std::vector<ResumoCategoria>::size_type i = 0; i < res.size(); ++i) {
+                        std::cout << "Categoria: " << res[i].categoria
+                                  << " | Total: R$ " << res[i].total;
+                        if (res[i].limite < 0.0) {
+                            std::cout << " | Limite: sem limite" << std::endl;
+                        } else {
+                            std::cout << " | Limite: R$ " << res[i].limite << std::endl;
+                        }
                     }
+                } catch (const std::exception &e) {
+                    std::cout << "Falha ao consultar gastos: " << e.what() << std::endl;
                 }
                 continue;
             }
@@ -581,28 +573,30 @@ int main() {
                 trim(mesStr);
 
                 int mes = 0, ano = 0;
-                std::stringstream ssm(mesStr);
-                std::stringstream ssa(anoStr);
-                if (!(ssm >> mes) || !(ssa >> ano)) {
+                if (!converterInt(mesStr, mes) || !converterInt(anoStr, ano)) {
                     std::cout << "Falha ao consultar gastos: dados invalidos" << std::endl;
                     continue;
                 }
 
-                DetalheMes dm = carteira.consultarCategoria(nomeCat, mes, ano);
-                for (std::vector<Gasto>::size_type i = 0; i < dm.gastos.size(); ++i) {
-                    const Gasto &g = dm.gastos[i];
-                    std::cout << "id=" << g.getId()
-                              << " " << g.getDia() << "/" << g.getMes() << "/" << g.getAno()
-                              << " " << g.getDescricao()
-                              << " R$ " << g.getValor() << std::endl;
-                }
-                std::cout << "Total: R$ " << dm.total << std::endl;
-                if (dm.idEstouro != -1) {
-                    Categoria cCat;
-                    if (carteira.categoriaPorNome(nomeCat, cCat)) {
-                        std::cout << "(Ultrapassou o limite da categoria de R$ "
-                                  << cCat.getLimite() << ",00)" << std::endl;
+                try {
+                    DetalheMes dm = carteira.consultarCategoria(nomeCat, mes, ano);
+                    for (std::vector<Gasto>::size_type i = 0; i < dm.gastos.size(); ++i) {
+                        const Gasto &g = dm.gastos[i];
+                        std::cout << "id=" << g.getId()
+                                  << " " << g.getDia() << "/" << g.getMes() << "/" << g.getAno()
+                                  << " " << g.getDescricao()
+                                  << " R$ " << g.getValor() << std::endl;
                     }
+                    std::cout << "Total: R$ " << dm.total << std::endl;
+                    if (dm.idEstouro != -1) {
+                        Categoria cCat;
+                        if (carteira.categoriaPorNome(nomeCat, cCat)) {
+                            std::cout << "(Ultrapassou o limite da categoria de R$ "
+                                      << cCat.getLimite() << ",00)" << std::endl;
+                        }
+                    }
+                } catch (const std::exception &e) {
+                    std::cout << "Falha ao consultar gastos: " << e.what() << std::endl;
                 }
                 continue;
             }

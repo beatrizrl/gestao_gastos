@@ -6,8 +6,8 @@
 
 class Arquivo {
 public:
-    bool salvar(const Carteira &carteira, const std::string &caminho) const;
-    bool carregar(Carteira &carteira, const std::string &caminho) const;
+    void salvar(const Carteira &carteira, const std::string &caminho) const;
+    void carregar(Carteira &carteira, const std::string &caminho) const;
 };
 
 #endif

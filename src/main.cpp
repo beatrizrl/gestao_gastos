@@ -6,6 +6,8 @@
 #include "Carteira.hpp"
 #include "Categoria.hpp"
 #include "Gasto.hpp"
+#include "Arquivo.hpp"
+#include <stdexcept>
 
 void trim(std::string &s) {
     const char *whitespace = " \t\r\n";
@@ -16,6 +18,12 @@ void trim(std::string &s) {
     }
     size_t fim = s.find_last_not_of(whitespace);
     s = s.substr(ini, fim - ini + 1);
+}
+
+void validarTextoSemSeparador(const std::string &texto) {
+    if (texto.find(';') != std::string::npos) {
+        throw std::invalid_argument("o texto nao pode conter ';'");
+    }
 }
 
 int main() {
@@ -30,6 +38,48 @@ int main() {
 
         if (linha == "sair") {
             break;
+        }
+
+        if (linha.size() > 7 && linha.compare(0, 7, "salvar ") == 0) {
+            std::string caminho = linha.substr(7);
+            trim(caminho);
+            if (caminho.empty()) {
+                std::cout << "Falha ao salvar: caminho ausente" << std::endl;
+                continue;
+            }
+            Arquivo arquivo;
+            try {
+                if (arquivo.salvar(carteira, caminho)) {
+                    std::cout << "Dados salvos com sucesso" << std::endl;
+                } else {
+                    std::cout << "Falha ao salvar: nao foi possivel abrir o arquivo"
+                              << std::endl;
+                }
+            } catch (const std::invalid_argument &e) {
+                std::cout << "Falha ao salvar: " << e.what() << std::endl;
+            }
+            continue;
+        }
+
+        if (linha.size() > 9 && linha.compare(0, 9, "carregar ") == 0) {
+            std::string caminho = linha.substr(9);
+            trim(caminho);
+            if (caminho.empty()) {
+                std::cout << "Falha ao carregar: caminho ausente" << std::endl;
+                continue;
+            }
+            Arquivo arquivo;
+            try {
+                if (arquivo.carregar(carteira, caminho)) {
+                    std::cout << "Dados carregados com sucesso" << std::endl;
+                } else {
+                    std::cout << "Falha ao carregar: nao foi possivel abrir o arquivo"
+                              << std::endl;
+                }
+            } catch (const std::runtime_error &e) {
+                std::cout << "Falha ao carregar: " << e.what() << std::endl;
+            }
+            continue;
         }
 
         // Comando: listar categorias
@@ -72,6 +122,12 @@ int main() {
             limiteStr = resto.substr(ultEspaco + 1);
             trim(nome);
             trim(limiteStr);
+            try {
+                validarTextoSemSeparador(nome);
+            } catch (const std::invalid_argument &e) {
+                std::cout << "Falha ao criar categoria: " << e.what() << std::endl;
+                continue;
+            }
             if (nome.empty()) {
                 std::cout << "Falha ao criar categoria: nome vazio" << std::endl;
                 continue;
@@ -137,6 +193,13 @@ int main() {
             trim(descricao);
             trim(dataStr);
             trim(categoria);
+            try {
+                validarTextoSemSeparador(descricao);
+                validarTextoSemSeparador(categoria);
+            } catch (const std::invalid_argument &e) {
+                std::cout << "Falha ao criar gasto: " << e.what() << std::endl;
+                continue;
+            }
             if (categoria.empty()) {
                 std::cout << "Falha ao criar gasto: categoria ausente" << std::endl;
                 continue;
@@ -290,6 +353,13 @@ int main() {
             if (erro) {
                 continue;
             }
+            try {
+                validarTextoSemSeparador(descricao);
+                validarTextoSemSeparador(nomeCat);
+            } catch (const std::invalid_argument &e) {
+                std::cout << "Falha ao atualizar gasto: " << e.what() << std::endl;
+                continue;
+            }
 
             if (carteira.atualizarGasto(id, valor, descricao, dia, mes, ano, nomeCat)) {
                 std::cout << "Gasto atualizado com sucesso" << std::endl;
@@ -380,6 +450,13 @@ int main() {
                 }
             }
             if (erroCat) {
+                continue;
+            }
+            try {
+                validarTextoSemSeparador(nomeCat);
+                validarTextoSemSeparador(novoNomeCat);
+            } catch (const std::invalid_argument &e) {
+                std::cout << "Falha ao atualizar categoria: " << e.what() << std::endl;
                 continue;
             }
             if (novoLimiteCat < 0.0) {

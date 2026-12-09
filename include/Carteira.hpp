@@ -8,6 +8,8 @@
 #include "Gasto.hpp"
 #include "Categoria.hpp"
 
+class Arquivo;
+
 struct ResumoCategoria {
     std::string categoria;
     double total;
@@ -22,6 +24,8 @@ struct DetalheMes {
 
 class Carteira {
 private:
+    friend class Arquivo;
+
     std::list<Gasto> gastos;
     std::map<std::string, Categoria> categorias;
     double limiteTotal;

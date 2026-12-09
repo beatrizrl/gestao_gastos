@@ -1,0 +1,20 @@
+criar categoria comida 100
+criar gasto 10 Almoco 05/10/2026 comida
+criar categoria quebrada abc
+criar gasto abc X 06/10/2026 comida
+criar gasto 10 X abc/10/2026 comida
+criar gasto 10 X 10/abc/2026 comida
+criar gasto 10 X 10/10/abc comida
+deletar gasto abc
+atualizar gasto abc valor 20
+atualizar gasto 1 valor abc
+atualizar gasto 1 data abc
+atualizar gasto 1 data 10/10/abc
+atualizar categoria comida limite abc
+definir limite total abc
+consultar gastos por categoria no mes abc 2026
+consultar gastos por categoria no mes 10 abc
+consultar gastos individuais de uma categoria no mes comida abc 2026
+consultar gastos individuais de uma categoria no mes comida 10 abc
+listar gastos
+sair

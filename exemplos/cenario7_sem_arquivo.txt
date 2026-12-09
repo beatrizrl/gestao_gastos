@@ -1,0 +1,11 @@
+listar categorias
+listar gastos
+criar categoria alimentação 500
+criar categoria lazer 200
+criar gasto 13,50 Sorvete 05/10/2026 alimentação
+criar gasto 60 Cinema 10/10/2026 lazer
+criar gasto 160 Show 15/10/2026 lazer
+consultar gastos por categoria no mes 10 2026
+consultar gastos individuais de uma categoria no mes lazer 10 2026
+listar gastos
+sair

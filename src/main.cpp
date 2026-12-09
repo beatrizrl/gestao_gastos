@@ -357,6 +357,11 @@ int main() {
                         erro = true;
                         break;
                     }
+                    if (tokens[i] == "categoria" && valorCampo == "sem"
+                        && j < tokens.size() && tokens[j] == "categoria") {
+                        valorCampo += " categoria";
+                        ++j;
+                    }
                     if (tokens[i] == "descricao") {
                         descricao = valorCampo;
                     } else {
@@ -591,7 +596,8 @@ int main() {
                     if (dm.idEstouro != -1) {
                         Categoria cCat;
                         if (carteira.categoriaPorNome(nomeCat, cCat)) {
-                            std::cout << "(Ultrapassou o limite da categoria de R$ "
+                            std::cout << "(O gasto id=" << dm.idEstouro
+                                      << " ultrapassou o limite da categoria de R$ "
                                       << cCat.getLimite() << ",00)" << std::endl;
                         }
                     }
